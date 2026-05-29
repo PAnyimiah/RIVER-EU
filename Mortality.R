@@ -1,0 +1,329 @@
+
+Cancer_Mortality <- function(parameters, verbose = TRUE) {
+  
+  with(as.list(parameters), {
+    
+    ## ---- cycle names ----
+    names_trace <- as.character(0:numb_cycles)   # length = numb_cycles + 1
+    names_trans <- as.character(1:numb_cycles)   # length = numb_cycles
+    
+    ## ---- helper for transition-length vectors ----
+    to_trans <- function(x, n_cycles) {
+      if (length(x) == 1) {
+        rep(x, n_cycles)
+      } else if (length(x) == n_cycles) {
+        x
+      } else if (length(x) == n_cycles + 1) {
+        x[-1]
+      } else {
+        stop("Transition vector must have length 1, numb_cycles, or numb_cycles + 1.")
+      }
+    }
+    
+    ## ---- basic checks ----
+    stopifnot(
+      length(names_trace) == numb_cycles + 1,
+      length(names_trans) == numb_cycles,
+      length(names_states_tunnels) == numb_state_tunnels,
+      length(names_strat) == n_str
+    )
+    
+    ## Healthy death probabilities must match transition length
+    prob_healthy_dead_f_trans <- to_trans(prob_healthy_dead_f, numb_cycles)
+    prob_healthy_dead_m_trans <- to_trans(prob_healthy_dead_m, numb_cycles)
+    
+    ## Coverage after implementation of intervention
+    coverage_RIVER       <- pmin(1, coverage_baseline * intervention_effect) * reach_RIVER
+    coverage_RIVER.rest  <- (1 - reach_RIVER) * coverage_baseline
+    coverage_RIVER_total <- coverage_RIVER + coverage_RIVER.rest
+    
+    ## Vaccine Effect
+    vac_cerv_baseline   <- 1 - (coverage_baseline    * vaccine_efficacy * vpr_cervical)
+    vac_cerv_RIVER      <- 1 - (coverage_RIVER_total * vaccine_efficacy * vpr_cervical)
+    vac_anal_baseline   <- 1 - (coverage_baseline    * vaccine_efficacy * vpr_anal)
+    vac_anal_RIVER      <- 1 - (coverage_RIVER_total * vaccine_efficacy * vpr_anal)
+    vac_orop_f_baseline <- 1 - (coverage_baseline    * vaccine_efficacy * vpr_orop_f)
+    vac_orop_f_RIVER    <- 1 - (coverage_RIVER_total * vaccine_efficacy * vpr_orop_f)
+    vac_orop_m_baseline <- 1 - (coverage_baseline    * vaccine_efficacy * vpr_orop_m)
+    vac_orop_m_RIVER    <- 1 - (coverage_RIVER_total * vaccine_efficacy * vpr_orop_m)
+    vac_vag_baseline    <- 1 - (coverage_baseline    * vaccine_efficacy * vpr_vaginal)
+    vac_vag_RIVER       <- 1 - (coverage_RIVER_total * vaccine_efficacy * vpr_vaginal)
+    vac_vul_baseline    <- 1 - (coverage_baseline    * vaccine_efficacy * vpr_vulval)
+    vac_vul_RIVER       <- 1 - (coverage_RIVER_total * vaccine_efficacy * vpr_vulval)
+    vac_pen_baseline    <- 1 - (coverage_baseline    * vaccine_efficacy * vpr_penile)
+    vac_pen_RIVER       <- 1 - (coverage_RIVER_total * vaccine_efficacy * vpr_penile)
+    
+    ## Probability of moving from healthy to cancer with vaccination
+    prob_healthy_cerv_baseline   <- vac_cerv_baseline   * prob_healthy_cerv
+    prob_healthy_cerv_RIVER      <- vac_cerv_RIVER      * prob_healthy_cerv
+    prob_healthy_anal_f_baseline <- vac_anal_baseline   * prob_healthy_anal_f
+    prob_healthy_anal_f_RIVER    <- vac_anal_RIVER      * prob_healthy_anal_f
+    prob_healthy_anal_m_baseline <- vac_anal_baseline   * prob_healthy_anal_m
+    prob_healthy_anal_m_RIVER    <- vac_anal_RIVER      * prob_healthy_anal_m
+    prob_healthy_orop_f_baseline <- vac_orop_f_baseline * prob_healthy_orop_f
+    prob_healthy_orop_f_RIVER    <- vac_orop_f_RIVER    * prob_healthy_orop_f
+    prob_healthy_orop_m_baseline <- vac_orop_m_baseline * prob_healthy_orop_m
+    prob_healthy_orop_m_RIVER    <- vac_orop_m_RIVER    * prob_healthy_orop_m
+    prob_healthy_pen_baseline    <- vac_pen_baseline    * prob_healthy_pen
+    prob_healthy_pen_RIVER       <- vac_pen_RIVER       * prob_healthy_pen
+    prob_healthy_vac_baseline    <- vac_vag_baseline    * prob_healthy_vac
+    prob_healthy_vac_RIVER       <- vac_vag_RIVER       * prob_healthy_vac
+    prob_healthy_vulv_baseline   <- vac_vul_baseline    * prob_healthy_vulv
+    prob_healthy_vulv_RIVER      <- vac_vul_RIVER       * prob_healthy_vulv
+    
+    ## =========================================================
+    ## FEMALE MODEL
+    ## =========================================================
+    
+    v_m_init_baseline_f <- c(
+      population_female,
+      rep(0, numb_tunnels),
+      rep(0, numb_tunnels),
+      rep(0, numb_tunnels), 
+      rep(0, numb_tunnels),
+      rep(0, numb_tunnels),
+      rep(0, numb_tunnels),
+      0, 0
+    )
+    
+    m_M_tunnels_baseline_f <- matrix(
+      0,
+      nrow = numb_cycles + 1,
+      ncol = numb_state_tunnels,
+      dimnames = list(names_trace, names_states_tunnels)
+    )
+    
+    m_M_tunnels_baseline_f[1, ] <- v_m_init_baseline_f
+    m_M_tunnels_RIVER_f <- m_M_tunnels_baseline_f
+    
+    a_P_tunnels_baseline_f <- array(
+      0,
+      dim = c(numb_state_tunnels, numb_state_tunnels, numb_cycles),
+      dimnames = list(names_states_tunnels, names_states_tunnels, names_trans)
+    )
+    
+    ## from Healthy
+    a_P_tunnels_baseline_f["H", "H", ]      <- (1 - prob_healthy_dead_f_trans) *
+      (1 - (prob_healthy_cerv_baseline + prob_healthy_vulv_baseline +
+              prob_healthy_vac_baseline + prob_healthy_anal_f_baseline +
+              prob_healthy_orop_f_baseline))
+    a_P_tunnels_baseline_f["H", "CC_1Yr", ] <- (1 - prob_healthy_dead_f_trans) * prob_healthy_cerv_baseline
+    a_P_tunnels_baseline_f["H", "VC_1Yr", ] <- (1 - prob_healthy_dead_f_trans) * prob_healthy_vulv_baseline
+    a_P_tunnels_baseline_f["H", "VaC_1Yr",] <- (1 - prob_healthy_dead_f_trans) * prob_healthy_vac_baseline
+    a_P_tunnels_baseline_f["H", "AC_1Yr", ] <- (1 - prob_healthy_dead_f_trans) * prob_healthy_anal_f_baseline
+    a_P_tunnels_baseline_f["H", "OC_1Yr", ] <- (1 - prob_healthy_dead_f_trans) * prob_healthy_orop_f_baseline
+    a_P_tunnels_baseline_f["H", "PC_1Yr", ] <- 0
+    a_P_tunnels_baseline_f["H", "D", ]      <- prob_healthy_dead_f_trans
+    
+    ## cervical cancer
+    for (i in 1:(numb_tunnels - 1)) {
+      a_P_tunnels_baseline_f[cancer_tunnel_cerv[i], cancer_tunnel_cerv[i + 1], ] <- 1 - prob_cerv_dead[i]
+      a_P_tunnels_baseline_f[cancer_tunnel_cerv[i], "D", ] <- prob_cerv_dead[i]
+    }
+    a_P_tunnels_baseline_f[cancer_tunnel_cerv[numb_tunnels], "HC", ] <- 1 - prob_cerv_dead[numb_tunnels]
+    a_P_tunnels_baseline_f[cancer_tunnel_cerv[numb_tunnels], "D",  ] <- prob_cerv_dead[numb_tunnels]
+    
+    ## vulval cancer
+    for (i in 1:(numb_tunnels - 1)) {
+      a_P_tunnels_baseline_f[cancer_tunnel_vulv[i], cancer_tunnel_vulv[i + 1], ] <- 1 - prob_vulv_dead[i]
+      a_P_tunnels_baseline_f[cancer_tunnel_vulv[i], "D", ] <- prob_vulv_dead[i]
+    }
+    a_P_tunnels_baseline_f[cancer_tunnel_vulv[numb_tunnels], "HC", ] <- 1 - prob_vulv_dead[numb_tunnels]
+    a_P_tunnels_baseline_f[cancer_tunnel_vulv[numb_tunnels], "D",  ] <- prob_vulv_dead[numb_tunnels]
+    
+    ## vaginal cancer
+    for (i in 1:(numb_tunnels - 1)) {
+      a_P_tunnels_baseline_f[cancer_tunnel_vag[i], cancer_tunnel_vag[i + 1], ] <- 1 - prob_vac_dead[i]
+      a_P_tunnels_baseline_f[cancer_tunnel_vag[i], "D", ] <- prob_vac_dead[i]
+    }
+    a_P_tunnels_baseline_f[cancer_tunnel_vag[numb_tunnels], "HC", ] <- 1 - prob_vac_dead[numb_tunnels]
+    a_P_tunnels_baseline_f[cancer_tunnel_vag[numb_tunnels], "D",  ] <- prob_vac_dead[numb_tunnels]
+    
+    ## anal cancer
+    for (i in 1:(numb_tunnels - 1)) {
+      a_P_tunnels_baseline_f[cancer_tunnel_anal[i], cancer_tunnel_anal[i + 1], ] <- 1 - prob_anal_dead_f[i]
+      a_P_tunnels_baseline_f[cancer_tunnel_anal[i], "D", ] <- prob_anal_dead_f[i]
+    }
+    a_P_tunnels_baseline_f[cancer_tunnel_anal[numb_tunnels], "HC", ] <- 1 - prob_anal_dead_f[numb_tunnels]
+    a_P_tunnels_baseline_f[cancer_tunnel_anal[numb_tunnels], "D",  ] <- prob_anal_dead_f[numb_tunnels]
+    
+    ## oropharyngeal cancer
+    for (i in 1:(numb_tunnels - 1)) {
+      a_P_tunnels_baseline_f[cancer_tunnel_orop[i], cancer_tunnel_orop[i + 1], ] <- 1 - prob_orop_dead_f[i]
+      a_P_tunnels_baseline_f[cancer_tunnel_orop[i], "D", ] <- prob_orop_dead_f[i]
+    }
+    a_P_tunnels_baseline_f[cancer_tunnel_orop[numb_tunnels], "HC", ] <- 1 - prob_orop_dead_f[numb_tunnels]
+    a_P_tunnels_baseline_f[cancer_tunnel_orop[numb_tunnels], "D",  ] <- prob_orop_dead_f[numb_tunnels]
+    
+    ## penile cancer redundant in females
+    for (i in 1:numb_tunnels) {
+      a_P_tunnels_baseline_f[cancer_tunnel_pen[i], cancer_tunnel_pen[i], ] <- 1
+    }
+    
+    ## HC and D
+    a_P_tunnels_baseline_f["HC", "HC", ] <- 1 - prob_healthy_dead_f_trans
+    a_P_tunnels_baseline_f["HC", "D",  ] <- prob_healthy_dead_f_trans
+    a_P_tunnels_baseline_f["D",  "D",  ] <- 1
+    
+    ## RIVER female
+    a_P_tunnels_RIVER_f <- a_P_tunnels_baseline_f
+    a_P_tunnels_RIVER_f["H", "H", ]      <- (1 - prob_healthy_dead_f_trans) *
+      (1 - (prob_healthy_cerv_RIVER + prob_healthy_vulv_RIVER +
+              prob_healthy_vac_RIVER + prob_healthy_anal_f_RIVER +
+              prob_healthy_orop_f_RIVER))
+    a_P_tunnels_RIVER_f["H", "CC_1Yr", ] <- (1 - prob_healthy_dead_f_trans) * prob_healthy_cerv_RIVER
+    a_P_tunnels_RIVER_f["H", "VC_1Yr", ] <- (1 - prob_healthy_dead_f_trans) * prob_healthy_vulv_RIVER
+    a_P_tunnels_RIVER_f["H", "VaC_1Yr",] <- (1 - prob_healthy_dead_f_trans) * prob_healthy_vac_RIVER
+    a_P_tunnels_RIVER_f["H", "AC_1Yr", ] <- (1 - prob_healthy_dead_f_trans) * prob_healthy_anal_f_RIVER
+    a_P_tunnels_RIVER_f["H", "OC_1Yr", ] <- (1 - prob_healthy_dead_f_trans) * prob_healthy_orop_f_RIVER
+    
+    l_a_P_tunnels_f <- list(a_P_tunnels_baseline_f, a_P_tunnels_RIVER_f)
+    names(l_a_P_tunnels_f) <- names_strat
+    
+    for (t in 1:numb_cycles) {
+      m_M_tunnels_baseline_f[t + 1, ] <- m_M_tunnels_baseline_f[t, ] %*% a_P_tunnels_baseline_f[, , t]
+      m_M_tunnels_RIVER_f[t + 1, ]    <- m_M_tunnels_RIVER_f[t, ]    %*% a_P_tunnels_RIVER_f[, , t]
+    }
+    
+    l_m_M_tunnels_f <- list(m_M_tunnels_baseline_f, m_M_tunnels_RIVER_f)
+    names(l_m_M_tunnels_f) <- names_strat
+    
+    ## =========================================================
+    ## MALE MODEL
+    ## =========================================================
+    
+    v_m_init_baseline_m <- c(
+      population_male,
+      rep(0, numb_tunnels),
+      rep(0, numb_tunnels),
+      rep(0, numb_tunnels), 
+      rep(0, numb_tunnels),
+      rep(0, numb_tunnels),
+      rep(0, numb_tunnels),
+      0, 0
+    )
+    
+    m_M_tunnels_baseline_m <- matrix(
+      0,
+      nrow = numb_cycles + 1,
+      ncol = numb_state_tunnels,
+      dimnames = list(names_trace, names_states_tunnels)
+    )
+    
+    m_M_tunnels_baseline_m[1, ] <- v_m_init_baseline_m
+    m_M_tunnels_RIVER_m <- m_M_tunnels_baseline_m
+    
+    a_P_tunnels_baseline_m <- array(
+      0,
+      dim = c(numb_state_tunnels, numb_state_tunnels, numb_cycles),
+      dimnames = list(names_states_tunnels, names_states_tunnels, names_trans)
+    )
+    
+    ## from Healthy
+    a_P_tunnels_baseline_m["H", "H", ]      <- (1 - prob_healthy_dead_m_trans) *
+      (1 - (prob_healthy_anal_m_baseline + prob_healthy_orop_m_baseline + prob_healthy_pen_baseline))
+    a_P_tunnels_baseline_m["H", "CC_1Yr", ] <- 0
+    a_P_tunnels_baseline_m["H", "VC_1Yr", ] <- 0
+    a_P_tunnels_baseline_m["H", "VaC_1Yr",] <- 0
+    a_P_tunnels_baseline_m["H", "AC_1Yr", ] <- (1 - prob_healthy_dead_m_trans) * prob_healthy_anal_m_baseline
+    a_P_tunnels_baseline_m["H", "OC_1Yr", ] <- (1 - prob_healthy_dead_m_trans) * prob_healthy_orop_m_baseline
+    a_P_tunnels_baseline_m["H", "PC_1Yr", ] <- (1 - prob_healthy_dead_m_trans) * prob_healthy_pen_baseline
+    a_P_tunnels_baseline_m["H", "D", ]      <- prob_healthy_dead_m_trans
+    
+    ## redundant cancers in males
+    for (i in 1:numb_tunnels) {
+      a_P_tunnels_baseline_m[cancer_tunnel_cerv[i], cancer_tunnel_cerv[i], ] <- 1
+      a_P_tunnels_baseline_m[cancer_tunnel_vulv[i], cancer_tunnel_vulv[i], ] <- 1
+      a_P_tunnels_baseline_m[cancer_tunnel_vag[i],  cancer_tunnel_vag[i],  ] <- 1
+    }
+    
+    ## anal cancer
+    for (i in 1:(numb_tunnels - 1)) {
+      a_P_tunnels_baseline_m[cancer_tunnel_anal[i], cancer_tunnel_anal[i + 1], ] <- 1 - prob_anal_dead_m[i]
+      a_P_tunnels_baseline_m[cancer_tunnel_anal[i], "D", ] <- prob_anal_dead_m[i]
+    }
+    a_P_tunnels_baseline_m[cancer_tunnel_anal[numb_tunnels], "HC", ] <- 1 - prob_anal_dead_m[numb_tunnels]
+    a_P_tunnels_baseline_m[cancer_tunnel_anal[numb_tunnels], "D",  ] <- prob_anal_dead_m[numb_tunnels]
+    
+    ## oropharyngeal cancer
+    for (i in 1:(numb_tunnels - 1)) {
+      a_P_tunnels_baseline_m[cancer_tunnel_orop[i], cancer_tunnel_orop[i + 1], ] <- 1 - prob_orop_dead_m[i]
+      a_P_tunnels_baseline_m[cancer_tunnel_orop[i], "D", ] <- prob_orop_dead_m[i]
+    }
+    a_P_tunnels_baseline_m[cancer_tunnel_orop[numb_tunnels], "HC", ] <- 1 - prob_orop_dead_m[numb_tunnels]
+    a_P_tunnels_baseline_m[cancer_tunnel_orop[numb_tunnels], "D",  ] <- prob_orop_dead_m[numb_tunnels]
+    
+    ## penile cancer
+    for (i in 1:(numb_tunnels - 1)) {
+      a_P_tunnels_baseline_m[cancer_tunnel_pen[i], cancer_tunnel_pen[i + 1], ] <- 1 - prob_pen_dead[i]
+      a_P_tunnels_baseline_m[cancer_tunnel_pen[i], "D", ] <- prob_pen_dead[i]
+    }
+    a_P_tunnels_baseline_m[cancer_tunnel_pen[numb_tunnels], "HC", ] <- 1 - prob_pen_dead[numb_tunnels]
+    a_P_tunnels_baseline_m[cancer_tunnel_pen[numb_tunnels], "D",  ] <- prob_pen_dead[numb_tunnels]
+    
+    ## HC and D
+    a_P_tunnels_baseline_m["HC", "HC", ] <- 1 - prob_healthy_dead_m_trans
+    a_P_tunnels_baseline_m["HC", "D",  ] <- prob_healthy_dead_m_trans
+    a_P_tunnels_baseline_m["D",  "D",  ] <- 1
+    
+    ## RIVER male
+    a_P_tunnels_RIVER_m <- a_P_tunnels_baseline_m
+    a_P_tunnels_RIVER_m["H", "H", ]      <- (1 - prob_healthy_dead_m_trans) *
+      (1 - (prob_healthy_anal_m_RIVER + prob_healthy_orop_m_RIVER + prob_healthy_pen_RIVER))
+    a_P_tunnels_RIVER_m["H", "AC_1Yr", ] <- (1 - prob_healthy_dead_m_trans) * prob_healthy_anal_m_RIVER
+    a_P_tunnels_RIVER_m["H", "OC_1Yr", ] <- (1 - prob_healthy_dead_m_trans) * prob_healthy_orop_m_RIVER
+    a_P_tunnels_RIVER_m["H", "PC_1Yr", ] <- (1 - prob_healthy_dead_m_trans) * prob_healthy_pen_RIVER
+    
+    l_a_P_tunnels_m <- list(a_P_tunnels_baseline_m, a_P_tunnels_RIVER_m)
+    names(l_a_P_tunnels_m) <- names_strat
+    
+    for (t in 1:numb_cycles) {
+      m_M_tunnels_baseline_m[t + 1, ] <- m_M_tunnels_baseline_m[t, ] %*% a_P_tunnels_baseline_m[, , t]
+      m_M_tunnels_RIVER_m[t + 1, ]    <- m_M_tunnels_RIVER_m[t, ]    %*% a_P_tunnels_RIVER_m[, , t]
+    }
+    
+    l_m_M_tunnels_m <- list(m_M_tunnels_baseline_m, m_M_tunnels_RIVER_m)
+    names(l_m_M_tunnels_m) <- names_strat
+    
+    ##Total Cancer Deaths per strategy
+    # Sum all transitions from Cancer tunnel states to Dead across all cycles
+    # Indexes
+    i_D  <- which(v_names_states_tunnels == "D")
+    
+    ## Initialize matrices to store results per strategy
+    results <- matrix(0, nrow = n_str, ncol = length(list_tunnelstates),
+                      dimnames = list(names_strat, names(list_tunnelstates)))
+    
+    for (s in 1:n_str) {
+      for (cancer in names(list_tunnelstates)) {
+        total_deaths_f <- 0
+        total_deaths_m <- 0
+        tunnel_states <- list_tunnelstates[[cancer]]
+        
+        for (state in tunnel_states) {
+          i_state <- which(names_states_tunnels == state)
+          
+          # Female population
+          for (t in 1:dim(l_a_P_tunnels_f[[s]])[3]) {
+            pop_in_state_f <- l_m_M_tunnels_f[[s]][t, i_state]
+            p_to_death_f   <- l_a_P_tunnels_f[[s]][i_state, i_D, t]
+            total_deaths_f <- total_deaths_f + (pop_in_state_f * p_to_death_f)
+          }
+          
+          # Male population
+          for (t in 1:dim(l_a_P_tunnels_m[[s]])[3]) {
+            pop_in_state_m <- l_m_M_tunnels_m[[s]][t, i_state]
+            p_to_death_m   <- l_a_P_tunnels_m[[s]][i_state, i_D, t]
+            total_deaths_m <- total_deaths_m + (pop_in_state_m * p_to_death_m)
+          }
+        }
+        
+        # Store combined results
+        results[s, cancer] <- ceiling(total_deaths_f + total_deaths_m)
+      }
+    }
+    
+    return(as.data.frame(results))
+    
+  })
+}
