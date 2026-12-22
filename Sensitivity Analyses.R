@@ -36,15 +36,33 @@ parameters_OWSA <-    c(
                            "vpr_orop_m",
                            "vpr_vaginal",
                            "vpr_vulval",
-                           "vpr_penile")
+                           "vpr_penile",
+                           "disutility_cerv_1",
+                           "disutility_cerv_2",
+                           "disutility_cerv_3",
+                           "disutility_vulv_1",
+                           "disutility_vulv_2",
+                           "disutility_vulv_3",
+                           "disutility_vag_1",
+                           "disutility_vag_2",
+                           "disutility_vag_3",
+                           "disutility_anal_1",
+                           "disutility_anal_2",
+                           "disutility_anal_3",
+                           "disutility_orop_1",
+                           "disutility_orop_2",
+                           "disutility_orop_3",
+                           "disutility_pen_1",
+                           "disutility_pen_2",
+                           "disutility_pen_3",
+                           "disutility_history_cc",
+                           "disutility_history_oc",
+                           "disutility_history_vac")
 
 
-
-##Removing NA values - Moroccan Community
-valid_owsa_m <- owsa_NL_m[!is.na(owsa_NL_m$outcome_val), ]
 
 ##Removing NA values - Turkish Community
-valid_owsa_t <- owsa_NL_t[!is.na(owsa_NL_t$outcome_val), ]
+valid_owsa_t <- owsa_NL_t[owsa_NL_t$outcome_val != 0, ]
 
 ##Removing NA values - Slovakia
 valid_owsa_s <- owsa_SL[!is.na(owsa_SL$outcome_val), ]
@@ -59,19 +77,33 @@ valid_owsa_g <- owsa_GR[!is.na(owsa_GR$outcome_val), ]
 #####------------- TORNADO PLOTS---------------------##########
 
 ### Tornado plot - Moroccan Community
-p_m  <- owsa_tornado(valid_owsa_m, min_rel_diff = 0.0325, return = "plot", col = "full")+ #Plotting top parameters
+  p_m  <- owsa_tornado(owsa_NL_m, min_rel_diff = 0.045, return = "plot", col = "full")+ #Plotting top parameters
   labs(title = "One-way Sensitivity Analysis - Moroccan Community",
-       y = "ICER(Cost/QALY)" )+
+       y = "Incremental Net Monetary Benefit (INMB)" )+
   theme(plot.title = element_text(size = 14),
         axis.title = element_text(size = 8))
   
 
 ### Tornado plot - Turkish Community
-p_t  <- owsa_tornado(valid_owsa_t, min_rel_diff = 0.02, return = "plot", col = "full")+ #Plotting top parameters
+
+plot(
+  valid_owsa_t,
+  txtsize = 12,
+  col = c("full", "bw"),
+  facet_scales = c("free_x", "free_y", "free", "fixed"),
+  facet_nrow = NULL,
+  facet_ncol = NULL,
+  size = 1,
+  n_x_ticks = 6,
+  n_y_ticks = 6,
+)
+
+p_t  <- owsa_tornado(valid_owsa_t, min_rel_diff = 0.035, return = "plot", col = "full")+ #Plotting top parameters
   labs(title = "One-way Sensitivity Analysis - Turkish Community",
-       y = "ICER(Cost/QALY)" ) +
+       y = "Incremental Net Monetary Benefit (INMB)" ) +
   theme(plot.title = element_text(size = 14),
-        axis.title = element_text(size = 8)) 
+        axis.title = element_text(size = 8),
+        axis.text.x = element_text(angle = 45, hjust = 1)) 
 
 
 ### Tornado plot - Poland
@@ -106,35 +138,21 @@ combined <- (p_m | p_t)  +
 
 
 # Save images
-ggsave("OSWA_M_NL.png", p_m, width = 9, height = 4, dpi =  300) # Moroccan
+ggsave("OSWA_M_NL.png", p_m, width = 9, height = 6, dpi =  300) # Moroccan
 
-ggsave("OSWA_T_NL.png", p_t, width = 9, height = 4, dpi =  300) # Turkish
+ggsave("OSWA_T_NL.png", p_t, width = 9, height = 6, dpi =  300) # Turkish
 
-ggsave("OWSA_PL.png", p_p, width = 9, height = 4, dpi =  300)   # Poland
+ggsave("OWSA_PL.png", p_p, width = 9, height = 6, dpi =  300)   # Poland
 
-ggsave("OWSA_SL.png", p_s, width = 9, height = 4, dpi =  300)   # Slovakia
+ggsave("OWSA_SL.png", p_s, width = 9, height = 6, dpi =  300)   # Slovakia
 
-ggsave("OWSA_GR.png", p_g, width = 9, height = 4, dpi =  300)   # Greece
+ggsave("OWSA_GR.png", p_g, width = 9, height = 6, dpi =  300)   # Greece
 
 
 ##########################################################################
 ###Running Probabilistic Sensitivity Analysis###
 ##########################################################################
 n_sim    <- 1000   #number of simulations
-
-############################################################
-# Function to re-draw if RR is lower than 1
-############################################################
-draw_rr_lognorm_trunc <- function(n, meanlog, sdlog, lower = 1.00) {
-  out <- numeric(0)
-  
-  while (length(out) < n) {
-    cand <- rlnorm(n, meanlog = meanlog, sdlog = sdlog)
-    out  <- c(out, cand[cand >= lower])
-  }
-  
-  out[1:n]
-}
 
 # Generating parameter set for PSA - Moroccan Community
 generate_psa_params_m <- function(n_sim , seed = 071818){
@@ -155,7 +173,7 @@ generate_psa_params_m <- function(n_sim , seed = 071818){
     
     # Costs
     cost_RIVER_mat         = rgamma(n_sim, shape = 25, scale = 16), 
-    cost_RIVER_hp          = rgamma(n_sim, shape = 25, scale = 4),
+    cost_RIVER_hp          = rgamma(n_sim, shape = 25, scale = 8),
     cost_RIVER_train       = rgamma(n_sim, shape = 25, scale = 40),
     cost_RIVER_comen       = rgamma(n_sim, shape = 25, scale = 800),
     cost_total_vaccine     = rgamma(n_sim, shape = 25, scale = 4.8),
@@ -187,25 +205,27 @@ generate_psa_params_m <- function(n_sim , seed = 071818){
     
     
     # Disutilities
-    disutility_cerv_1      = rbeta(n_sim, shape1 = 18.4, shape2 = 45.0),
-    disutility_cerv_2      = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_cerv_3      = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_vulv_1      = rbeta(n_sim, shape1 = 18.8, shape2 = 59.4),
-    disutility_vulv_2      = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_vulv_3      = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_vag_1       = rbeta(n_sim, shape1 = 17.7, shape2 = 45.6),
-    disutility_vag_2       = rbeta(n_sim, shape1 = 18.5, shape2 = 55.5),
-    disutility_vag_3       = rbeta(n_sim, shape1 = 18.5, shape2 = 55.5),
-    disutility_anal_1      = rbeta(n_sim, shape1 = 18.5, shape2 = 55.5),
-    disutility_anal_2      = rbeta(n_sim, shape1 = 19.5, shape2 = 73.5),
-    disutility_anal_3      = rbeta(n_sim, shape1 = 19.5, shape2 = 73.5),
-    disutility_orop_1      = rbeta(n_sim, shape1 = 16.2, shape2 = 31.4),
-    disutility_orop_2      = rbeta(n_sim, shape1 = 16.4, shape2 = 33.4),
-    disutility_orop_3      = rbeta(n_sim, shape1 = 16.4, shape2 = 33.4),
-    disutility_pen_1       = rbeta(n_sim, shape1 = 17.5, shape2 = 42.8),
-    disutility_pen_2       = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_pen_3       = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2)
-    
+    disutility_cerv_1      = rbeta(n_sim, shape1 = 70.71,   shape2 = 173.12),
+    disutility_cerv_2      = rbeta(n_sim, shape1 = 73.74,   shape2 = 209.88),
+    disutility_cerv_3      = rbeta(n_sim, shape1 = 73.74,   shape2 = 209.88),
+    disutility_vulv_1      = rbeta(n_sim, shape1 = 75.76,   shape2 = 239.91),
+    disutility_vulv_2      = rbeta(n_sim, shape1 = 79.80,   shape2 = 319.20),
+    disutility_vulv_3      = rbeta(n_sim, shape1 = 79.80,   shape2 = 319.20),
+    disutility_vag_1       = rbeta(n_sim, shape1 = 71.72,   shape2 = 184.42),
+    disutility_vag_2       = rbeta(n_sim, shape1 = 74.75,   shape2 = 224.25),
+    disutility_vag_3       = rbeta(n_sim, shape1 = 74.75,   shape2 = 224.25),
+    disutility_anal_1      = rbeta(n_sim, shape1 = 74.75,   shape2 = 224.25),
+    disutility_anal_2      = rbeta(n_sim, shape1 = 78.79,   shape2 = 296.40),
+    disutility_anal_3      = rbeta(n_sim, shape1 = 78.79,   shape2 = 296.40),
+    disutility_orop_1      = rbeta(n_sim, shape1 = 65.66,   shape2 = 127.46),
+    disutility_orop_2      = rbeta(n_sim, shape1 = 66.67,   shape2 = 135.36),
+    disutility_orop_3      = rbeta(n_sim, shape1 = 66.67,   shape2 = 135.36),
+    disutility_pen_1       = rbeta(n_sim, shape1 = 70.71,   shape2 = 173.12),
+    disutility_pen_2       = rbeta(n_sim, shape1 = 73.74,   shape2 = 209.88),
+    disutility_pen_3       = rbeta(n_sim, shape1 = 73.74,   shape2 = 209.88),
+    disutility_history_cc  = rbeta(n_sim, shape1 = 91.92,   shape2 = 1057.08),
+    disutility_history_oc  = rbeta(n_sim, shape1 = 215.99,  shape2 = 1943.91),
+    disutility_history_vac = rbeta(n_sim, shape1 = 150.38,  shape2 = 2356.02)
   )
   return(df_psa)
 }
@@ -295,7 +315,7 @@ generate_psa_params_t <- function(n_sim , seed = 071818){
     
     # Costs
     cost_RIVER_mat         = rgamma(n_sim, shape = 25, scale = 16), 
-    cost_RIVER_hp          = rgamma(n_sim, shape = 25, scale = 4),
+    cost_RIVER_hp          = rgamma(n_sim, shape = 25, scale = 8),
     cost_RIVER_train       = rgamma(n_sim, shape = 25, scale = 40),
     cost_RIVER_comen       = rgamma(n_sim, shape = 25, scale = 800),
     cost_total_vaccine     = rgamma(n_sim, shape = 25, scale = 4.8),
@@ -326,24 +346,27 @@ generate_psa_params_t <- function(n_sim , seed = 071818){
     vpr_penile   = rbeta(n_sim, shape1 = 74.75, shape2 = 224.25),
     
     # Disutilities
-    disutility_cerv_1      = rbeta(n_sim, shape1 = 18.4, shape2 = 45.0),
-    disutility_cerv_2      = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_cerv_3      = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_vulv_1      = rbeta(n_sim, shape1 = 18.8, shape2 = 59.4),
-    disutility_vulv_2      = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_vulv_3      = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_vag_1       = rbeta(n_sim, shape1 = 17.7, shape2 = 45.6),
-    disutility_vag_2       = rbeta(n_sim, shape1 = 18.5, shape2 = 55.5),
-    disutility_vag_3       = rbeta(n_sim, shape1 = 18.5, shape2 = 55.5),
-    disutility_anal_1      = rbeta(n_sim, shape1 = 18.5, shape2 = 55.5),
-    disutility_anal_2      = rbeta(n_sim, shape1 = 19.5, shape2 = 73.5),
-    disutility_anal_3      = rbeta(n_sim, shape1 = 19.5, shape2 = 73.5),
-    disutility_orop_1      = rbeta(n_sim, shape1 = 16.2, shape2 = 31.4),
-    disutility_orop_2      = rbeta(n_sim, shape1 = 16.4, shape2 = 33.4),
-    disutility_orop_3      = rbeta(n_sim, shape1 = 16.4, shape2 = 33.4),
-    disutility_pen_1       = rbeta(n_sim, shape1 = 17.5, shape2 = 42.8),
-    disutility_pen_2       = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_pen_3       = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2)
+    disutility_cerv_1      = rbeta(n_sim, shape1 = 70.71,   shape2 = 173.12),
+    disutility_cerv_2      = rbeta(n_sim, shape1 = 73.74,   shape2 = 209.88),
+    disutility_cerv_3      = rbeta(n_sim, shape1 = 73.74,   shape2 = 209.88),
+    disutility_vulv_1      = rbeta(n_sim, shape1 = 75.76,   shape2 = 239.91),
+    disutility_vulv_2      = rbeta(n_sim, shape1 = 79.80,   shape2 = 319.20),
+    disutility_vulv_3      = rbeta(n_sim, shape1 = 79.80,   shape2 = 319.20),
+    disutility_vag_1       = rbeta(n_sim, shape1 = 71.72,   shape2 = 184.42),
+    disutility_vag_2       = rbeta(n_sim, shape1 = 74.75,   shape2 = 224.25),
+    disutility_vag_3       = rbeta(n_sim, shape1 = 74.75,   shape2 = 224.25),
+    disutility_anal_1      = rbeta(n_sim, shape1 = 74.75,   shape2 = 224.25),
+    disutility_anal_2      = rbeta(n_sim, shape1 = 78.79,   shape2 = 296.40),
+    disutility_anal_3      = rbeta(n_sim, shape1 = 78.79,   shape2 = 296.40),
+    disutility_orop_1      = rbeta(n_sim, shape1 = 65.66,   shape2 = 127.46),
+    disutility_orop_2      = rbeta(n_sim, shape1 = 66.67,   shape2 = 135.36),
+    disutility_orop_3      = rbeta(n_sim, shape1 = 66.67,   shape2 = 135.36),
+    disutility_pen_1       = rbeta(n_sim, shape1 = 70.71,   shape2 = 173.12),
+    disutility_pen_2       = rbeta(n_sim, shape1 = 73.74,   shape2 = 209.88),
+    disutility_pen_3       = rbeta(n_sim, shape1 = 73.74,   shape2 = 209.88),
+    disutility_history_cc  = rbeta(n_sim, shape1 = 91.92,   shape2 = 1057.08),
+    disutility_history_oc  = rbeta(n_sim, shape1 = 215.99,  shape2 = 1943.91),
+    disutility_history_vac = rbeta(n_sim, shape1 = 150.38,  shape2 = 2356.02)
     
   )
   return(df_psa)
@@ -429,7 +452,7 @@ generate_psa_params_s <- function(n_sim , seed = 071818){
     reach_RIVER            = rbeta(n_sim, shape1 = 29.3, shape2 = 12.56),
     
     # Baseline vaccine coverage rate
-    coverage_baseline      = rbeta(n_sim, shape1 = 21.6, shape2 = 109.4),          
+   coverage_baseline = rbeta(n_sim, shape1 = 215.99, shape2 = 1943.91),          
     
     
     # Costs
@@ -438,7 +461,7 @@ generate_psa_params_s <- function(n_sim , seed = 071818){
     cost_RIVER_train       = rgamma(n_sim, shape = 25, scale = 232),
     cost_RIVER_comen       = rgamma(n_sim, shape = 25, scale = 64.9),
     cost_total_vaccine     = rgamma(n_sim, shape = 25, scale = 4.8),
-    cost_productivity      = rgamma(n_sim, shape = 25, scale = 237.96),
+    cost_productivity      = rgamma(n_sim, shape = 25, scale = 216.08),
     cost_cerv_1            = rgamma(n_sim, shape = 25, scale = 298.13),
     cost_anal_1            = rgamma(n_sim, shape = 25, scale = 186.33),
     cost_orop_1            = rgamma(n_sim, shape = 25, scale = 223.59),
@@ -465,24 +488,27 @@ generate_psa_params_s <- function(n_sim , seed = 071818){
     vpr_penile   = rbeta(n_sim, shape1 = 74.75, shape2 = 224.25),
     
     # Disutilities
-    disutility_cerv_1      = rbeta(n_sim, shape1 = 18.4, shape2 = 45.0),
-    disutility_cerv_2      = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_cerv_3      = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_vulv_1      = rbeta(n_sim, shape1 = 18.8, shape2 = 59.4),
-    disutility_vulv_2      = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_vulv_3      = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_vag_1       = rbeta(n_sim, shape1 = 17.7, shape2 = 45.6),
-    disutility_vag_2       = rbeta(n_sim, shape1 = 18.5, shape2 = 55.5),
-    disutility_vag_3       = rbeta(n_sim, shape1 = 18.5, shape2 = 55.5),
-    disutility_anal_1      = rbeta(n_sim, shape1 = 18.5, shape2 = 55.5),
-    disutility_anal_2      = rbeta(n_sim, shape1 = 19.5, shape2 = 73.5),
-    disutility_anal_3      = rbeta(n_sim, shape1 = 19.5, shape2 = 73.5),
-    disutility_orop_1      = rbeta(n_sim, shape1 = 16.2, shape2 = 31.4),
-    disutility_orop_2      = rbeta(n_sim, shape1 = 16.4, shape2 = 33.4),
-    disutility_orop_3      = rbeta(n_sim, shape1 = 16.4, shape2 = 33.4),
-    disutility_pen_1       = rbeta(n_sim, shape1 = 17.5, shape2 = 42.8),
-    disutility_pen_2       = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_pen_3       = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2)
+   disutility_cerv_1      = rbeta(n_sim, shape1 = 70.71,   shape2 = 173.12),
+   disutility_cerv_2      = rbeta(n_sim, shape1 = 73.74,   shape2 = 209.88),
+   disutility_cerv_3      = rbeta(n_sim, shape1 = 73.74,   shape2 = 209.88),
+   disutility_vulv_1      = rbeta(n_sim, shape1 = 75.76,   shape2 = 239.91),
+   disutility_vulv_2      = rbeta(n_sim, shape1 = 79.80,   shape2 = 319.20),
+   disutility_vulv_3      = rbeta(n_sim, shape1 = 79.80,   shape2 = 319.20),
+   disutility_vag_1       = rbeta(n_sim, shape1 = 71.72,   shape2 = 184.42),
+   disutility_vag_2       = rbeta(n_sim, shape1 = 74.75,   shape2 = 224.25),
+   disutility_vag_3       = rbeta(n_sim, shape1 = 74.75,   shape2 = 224.25),
+   disutility_anal_1      = rbeta(n_sim, shape1 = 74.75,   shape2 = 224.25),
+   disutility_anal_2      = rbeta(n_sim, shape1 = 78.79,   shape2 = 296.40),
+   disutility_anal_3      = rbeta(n_sim, shape1 = 78.79,   shape2 = 296.40),
+   disutility_orop_1      = rbeta(n_sim, shape1 = 65.66,   shape2 = 127.46),
+   disutility_orop_2      = rbeta(n_sim, shape1 = 66.67,   shape2 = 135.36),
+   disutility_orop_3      = rbeta(n_sim, shape1 = 66.67,   shape2 = 135.36),
+   disutility_pen_1       = rbeta(n_sim, shape1 = 70.71,   shape2 = 173.12),
+   disutility_pen_2       = rbeta(n_sim, shape1 = 73.74,   shape2 = 209.88),
+   disutility_pen_3       = rbeta(n_sim, shape1 = 73.74,   shape2 = 209.88),
+   disutility_history_cc  = rbeta(n_sim, shape1 = 91.92,   shape2 = 1057.08),
+   disutility_history_oc  = rbeta(n_sim, shape1 = 215.99,  shape2 = 1943.91),
+   disutility_history_vac = rbeta(n_sim, shape1 = 150.38,  shape2 = 2356.02)
     
   )
   return(df_psa)
@@ -566,14 +592,8 @@ generate_psa_params_p <- function(n_sim , seed = 071818){
   set.seed(seed) # set a seed to be able to reproduce the same results
   df_psa <- data.frame(
     
-    # Intervention effect (Relative Risk) - 20% Uncertainty
-    # intervention_effect = draw_rr_lognorm_trunc(
-    #   n       = n_sim,
-    #   meanlog = log(1.14),
-    #   sdlog   = 0.198,
-    #   lower   = 1.00
-    # ),
-    intervention_effect = rlnorm(n_sim, meanlog = 0.131, sdlog = 0.095),
+    # Intervention effect (Relative Risk)
+    intervention_effect = rlnorm(n_sim, meanlog = 0.1366, sdlog = 0.0951), # log(94/82), SE from counts
     # Vaccine Efficacy
     vaccine_efficacy       = rbeta(n_sim, shape1 = 183.75, shape2 = 3.75),
     
@@ -581,7 +601,7 @@ generate_psa_params_p <- function(n_sim , seed = 071818){
     reach_RIVER            = rbeta(n_sim, shape1 = 29.3, shape2 = 12.56),
     
     # Baseline vaccine coverage rate
-    coverage_baseline      = rbeta(n_sim, shape1 = 21.6, shape2 = 109.4),          
+    coverage_baseline      = rbeta(n_sim, shape1 = 215.99, shape2 = 1943.91), # 10% assumption, as SK and GR          
     
     
     # Costs
@@ -617,24 +637,27 @@ generate_psa_params_p <- function(n_sim , seed = 071818){
     vpr_penile   = rbeta(n_sim, shape1 = 74.75, shape2 = 224.25),
     
     # Disutilities
-    disutility_cerv_1      = rbeta(n_sim, shape1 = 18.4, shape2 = 45.0),
-    disutility_cerv_2      = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_cerv_3      = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_vulv_1      = rbeta(n_sim, shape1 = 18.8, shape2 = 59.4),
-    disutility_vulv_2      = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_vulv_3      = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_vag_1       = rbeta(n_sim, shape1 = 17.7, shape2 = 45.6),
-    disutility_vag_2       = rbeta(n_sim, shape1 = 18.5, shape2 = 55.5),
-    disutility_vag_3       = rbeta(n_sim, shape1 = 18.5, shape2 = 55.5),
-    disutility_anal_1      = rbeta(n_sim, shape1 = 18.5, shape2 = 55.5),
-    disutility_anal_2      = rbeta(n_sim, shape1 = 19.5, shape2 = 73.5),
-    disutility_anal_3      = rbeta(n_sim, shape1 = 19.5, shape2 = 73.5),
-    disutility_orop_1      = rbeta(n_sim, shape1 = 16.2, shape2 = 31.4),
-    disutility_orop_2      = rbeta(n_sim, shape1 = 16.4, shape2 = 33.4),
-    disutility_orop_3      = rbeta(n_sim, shape1 = 16.4, shape2 = 33.4),
-    disutility_pen_1       = rbeta(n_sim, shape1 = 17.5, shape2 = 42.8),
-    disutility_pen_2       = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_pen_3       = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2)
+    disutility_cerv_1      = rbeta(n_sim, shape1 = 70.71,   shape2 = 173.12),
+    disutility_cerv_2      = rbeta(n_sim, shape1 = 73.74,   shape2 = 209.88),
+    disutility_cerv_3      = rbeta(n_sim, shape1 = 73.74,   shape2 = 209.88),
+    disutility_vulv_1      = rbeta(n_sim, shape1 = 75.76,   shape2 = 239.91),
+    disutility_vulv_2      = rbeta(n_sim, shape1 = 79.80,   shape2 = 319.20),
+    disutility_vulv_3      = rbeta(n_sim, shape1 = 79.80,   shape2 = 319.20),
+    disutility_vag_1       = rbeta(n_sim, shape1 = 71.72,   shape2 = 184.42),
+    disutility_vag_2       = rbeta(n_sim, shape1 = 74.75,   shape2 = 224.25),
+    disutility_vag_3       = rbeta(n_sim, shape1 = 74.75,   shape2 = 224.25),
+    disutility_anal_1      = rbeta(n_sim, shape1 = 74.75,   shape2 = 224.25),
+    disutility_anal_2      = rbeta(n_sim, shape1 = 78.79,   shape2 = 296.40),
+    disutility_anal_3      = rbeta(n_sim, shape1 = 78.79,   shape2 = 296.40),
+    disutility_orop_1      = rbeta(n_sim, shape1 = 65.66,   shape2 = 127.46),
+    disutility_orop_2      = rbeta(n_sim, shape1 = 66.67,   shape2 = 135.36),
+    disutility_orop_3      = rbeta(n_sim, shape1 = 66.67,   shape2 = 135.36),
+    disutility_pen_1       = rbeta(n_sim, shape1 = 70.71,   shape2 = 173.12),
+    disutility_pen_2       = rbeta(n_sim, shape1 = 73.74,   shape2 = 209.88),
+    disutility_pen_3       = rbeta(n_sim, shape1 = 73.74,   shape2 = 209.88),
+    disutility_history_cc  = rbeta(n_sim, shape1 = 91.92,   shape2 = 1057.08),
+    disutility_history_oc  = rbeta(n_sim, shape1 = 215.99,  shape2 = 1943.91),
+    disutility_history_vac = rbeta(n_sim, shape1 = 150.38,  shape2 = 2356.02)
     
   )
   return(df_psa)
@@ -663,9 +686,9 @@ effect_matrix_p <- as.matrix(psa_PL$Effect$other_outcome)
 bcea_obj_p <- bcea(
   e = effect_matrix_p,
   c = cost_matrix_p,
-  ref = 2,                     
+  ref = 2,
   interventions = c("Baseline", "RIVER"),
-  Kmax = 100000
+  k = seq(0, 200000, by = 200)
 )
 
 
@@ -679,7 +702,7 @@ cep_p   <- ceplane.plot(bcea_obj_p, wtp = wtp_p, graph = "ggplot2")+
 # Plotting expected incremental benefit plot
 nmb_p   <- eib.plot(bcea_obj_p, graph = "ggplot2") +
   geom_line(colour = "blue", linewidth = 1) +
-  labs(title = "Expected Incremental Benefit Plot (with 95% CrI) - Ukrainian Migrant Community")
+  labs(title = "Expected Incremental Benefit Plot (with 95% CrI) - Ukrainian Migrants Community")
 
 #Plotting Cost Effectiveness Acceptability Curve
 # Extract CEAC data
@@ -730,7 +753,7 @@ generate_psa_params_g <- function(n_sim , seed = 071818){
     reach_RIVER            = rbeta(n_sim, shape1 = 29.3, shape2 = 12.56),
     
     # Baseline vaccine coverage rate
-    coverage_baseline      = rbeta(n_sim, shape1 = 22.4, shape2 = 201.6),          
+    coverage_baseline = rbeta(n_sim, shape1 = 215.99, shape2 = 1943.91),          
     
     
     # Costs
@@ -739,7 +762,7 @@ generate_psa_params_g <- function(n_sim , seed = 071818){
     cost_RIVER_train       = rgamma(n_sim, shape = 25, scale = 309.6),
     cost_RIVER_comen       = rgamma(n_sim, shape = 25, scale = 11.2),
     cost_total_vaccine     = rgamma(n_sim, shape = 25, scale = 4.8),
-    cost_productivity      = rgamma(n_sim, shape = 25, scale = 147.04),
+    cost_productivity      = rgamma(n_sim, shape = 25, scale = 221.6),
     cost_cerv_1            = rgamma(n_sim, shape = 25, scale = 306.912),
     cost_anal_1            = rgamma(n_sim, shape = 25, scale = 191.82),
     cost_orop_1            = rgamma(n_sim, shape = 25, scale = 230.184),
@@ -766,24 +789,27 @@ generate_psa_params_g <- function(n_sim , seed = 071818){
     vpr_penile   = rbeta(n_sim, shape1 = 74.75, shape2 = 224.25),
     
     # Disutilities
-    disutility_cerv_1      = rbeta(n_sim, shape1 = 18.4, shape2 = 45.0),
-    disutility_cerv_2      = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_cerv_3      = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_vulv_1      = rbeta(n_sim, shape1 = 18.8, shape2 = 59.4),
-    disutility_vulv_2      = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_vulv_3      = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_vag_1       = rbeta(n_sim, shape1 = 17.7, shape2 = 45.6),
-    disutility_vag_2       = rbeta(n_sim, shape1 = 18.5, shape2 = 55.5),
-    disutility_vag_3       = rbeta(n_sim, shape1 = 18.5, shape2 = 55.5),
-    disutility_anal_1      = rbeta(n_sim, shape1 = 18.5, shape2 = 55.5),
-    disutility_anal_2      = rbeta(n_sim, shape1 = 19.5, shape2 = 73.5),
-    disutility_anal_3      = rbeta(n_sim, shape1 = 19.5, shape2 = 73.5),
-    disutility_orop_1      = rbeta(n_sim, shape1 = 16.2, shape2 = 31.4),
-    disutility_orop_2      = rbeta(n_sim, shape1 = 16.4, shape2 = 33.4),
-    disutility_orop_3      = rbeta(n_sim, shape1 = 16.4, shape2 = 33.4),
-    disutility_pen_1       = rbeta(n_sim, shape1 = 17.5, shape2 = 42.8),
-    disutility_pen_2       = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2),
-    disutility_pen_3       = rbeta(n_sim, shape1 = 19.8, shape2 = 79.2)
+    disutility_cerv_1      = rbeta(n_sim, shape1 = 70.71,   shape2 = 173.12),
+    disutility_cerv_2      = rbeta(n_sim, shape1 = 73.74,   shape2 = 209.88),
+    disutility_cerv_3      = rbeta(n_sim, shape1 = 73.74,   shape2 = 209.88),
+    disutility_vulv_1      = rbeta(n_sim, shape1 = 75.76,   shape2 = 239.91),
+    disutility_vulv_2      = rbeta(n_sim, shape1 = 79.80,   shape2 = 319.20),
+    disutility_vulv_3      = rbeta(n_sim, shape1 = 79.80,   shape2 = 319.20),
+    disutility_vag_1       = rbeta(n_sim, shape1 = 71.72,   shape2 = 184.42),
+    disutility_vag_2       = rbeta(n_sim, shape1 = 74.75,   shape2 = 224.25),
+    disutility_vag_3       = rbeta(n_sim, shape1 = 74.75,   shape2 = 224.25),
+    disutility_anal_1      = rbeta(n_sim, shape1 = 74.75,   shape2 = 224.25),
+    disutility_anal_2      = rbeta(n_sim, shape1 = 78.79,   shape2 = 296.40),
+    disutility_anal_3      = rbeta(n_sim, shape1 = 78.79,   shape2 = 296.40),
+    disutility_orop_1      = rbeta(n_sim, shape1 = 65.66,   shape2 = 127.46),
+    disutility_orop_2      = rbeta(n_sim, shape1 = 66.67,   shape2 = 135.36),
+    disutility_orop_3      = rbeta(n_sim, shape1 = 66.67,   shape2 = 135.36),
+    disutility_pen_1       = rbeta(n_sim, shape1 = 70.71,   shape2 = 173.12),
+    disutility_pen_2       = rbeta(n_sim, shape1 = 73.74,   shape2 = 209.88),
+    disutility_pen_3       = rbeta(n_sim, shape1 = 73.74,   shape2 = 209.88),
+    disutility_history_cc  = rbeta(n_sim, shape1 = 91.92,   shape2 = 1057.08),
+    disutility_history_oc  = rbeta(n_sim, shape1 = 215.99,  shape2 = 1943.91),
+    disutility_history_vac = rbeta(n_sim, shape1 = 150.38,  shape2 = 2356.02)
     
   )
   return(df_psa)

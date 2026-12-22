@@ -10,17 +10,21 @@ library(BCEA)
 library(patchwork)
 
 # the health states of the model:
-v_names_states <- c("H",   # Healthy (H)
-                    "CC",  # Cervical Cancer (C)
-                    "VaC", # Vaginal Cancer (VaC)
-                    "VC",  # Vulval Cancer (VC)
-                    "AC",  # Anal Cancer (AC)
-                    "OC",  # Oropharyngeal Cancer (OC)
-                    "PC",  # Penile Cancer (PC)
-                    "HC",  # Healthy with history of cancer (HC)
+v_names_states <- c("H",       # Healthy (H)
+                    "CC",      # Cervical Cancer (C)
+                    "VaC",     # Vaginal Cancer (VaC)
+                    "VC",      # Vulval Cancer (VC)
+                    "AC",      # Anal Cancer (AC)
+                    "OC",      # Oropharyngeal Cancer (OC)
+                    "PC",      # Penile Cancer (PC)
+                    "HC_CC",   # Healthy with history of cervical cancer
+                    "HC_VaC",  # Healthy with history of vaginal cancer
+                    "HC_VC",   # Healthy with history of vulval cancer
+                    "HC_AC",   # Healthy with history of anal cancer
+                    "HC_OC",   # Healthy with history of oropharyngeal cancer
+                    "HC_PC",   # Healthy with history of penile cancer
                     "D")   # Death (D)
 
-n_states <- length(v_names_states)   # number of health states 
 
 
 ## General setup 
@@ -55,7 +59,12 @@ v_names_states_tunnels  <- c("H",
                              v_Cancer_tunnel_AC,
                              v_Cancer_tunnel_OC,
                              v_Cancer_tunnel_PC,
-                             "HC", 
+                             "HC_CC",
+                             "HC_VaC",
+                             "HC_VC",
+                             "HC_AC",
+                             "HC_OC",
+                             "HC_PC", 
                              "D")   # state names
 n_states_tunnels        <- length(v_names_states_tunnels)        # number of states
 
@@ -305,29 +314,6 @@ v_p_VC_D   <-rate_to_prob(v_r_VCmort, t = cycle_length)    #vulval cancer mortal
 #######################################################################
 ##Productivity Losses
 #######################################################################
-#Converting vector of cycle names to numeric values
-cycle_numeric  <- as.numeric(v_names_cycles)
-
-# Labour participation rate: REF - https://www.cbs.nl/en-gb/figures/detail/85264ENG 
-#Net labour participation rate - males
-labour_part_m <- ifelse(cycle_numeric >= 5 & cycle_numeric <= 14, 0.753,
-                ifelse(cycle_numeric >= 15 & cycle_numeric <= 34, 0.906,
-                       ifelse(cycle_numeric >= 35 & cycle_numeric <= 64, 0.676, 0)))
-
-#Net labour participation rate - females
-labour_part_f <- ifelse(cycle_numeric >= 5 & cycle_numeric <= 14, 0.75,
-                ifelse(cycle_numeric >= 15 & cycle_numeric <= 34, 0.833,
-                       ifelse(cycle_numeric >= 35 & cycle_numeric <= 64, 0.572, 0)))
-
-labour_part_m <- ifelse(n_cycles >= 5 & n_cycles  <= 14, 0.753,
-                   ifelse(n_cycles  >= 15 & n_cycles  <= 34, 0.906,
-                          ifelse(n_cycles  >= 35 & n_cycles  <= 64, 0.676, 0)))
-
-#Net labour participation rate - females
-labour_part_f <- ifelse(n_cycles >= 5 & n_cycles <= 14, 0.75,
-                   ifelse(n_cycles >= 15 & n_cycles <= 34, 0.833,
-                          ifelse(n_cycles >= 35 & n_cycles <= 64, 0.572, 0)))
-
 #Annual Productivity Losses(calculated using friction costs method)
 c_prod   <- 23196 # 100% productivity loss 
 
@@ -339,7 +325,6 @@ p_vaccine    <- 120     # Total vaccination cost of 2-dose schedule (Sollie et a
 # Cost of Intervention
 c_RIVER_train<- 1000    # fixed training & capacity building costs
 c_RIVER_comen<- 20000   # cost of community of engagement
-n_RIVER_mon  <- 6       # number of months of RIVER intervention implementation
 r_RIVER      <- 0.7     # reach of intervention (Assumption, use percentage of population using public health services)
 c_RIVER_hp   <- 200     # session costs for health promotors (for 2 health promotors + 2 researchers)
 c_RIVER_mat  <- 400     # cost of materials per session
@@ -368,8 +353,6 @@ c_PC_d       <- 27105    # Cost of palliative care for penile cancer
 c_follow_up  <- 200
 
 
-c_Dead                <- 0   #Cost of dead (apply costs of per cancer death on transitions??)
-c_HC                  <- 0   #Cost of healthy with history of cancer
 
 
 
@@ -426,8 +409,11 @@ du_PC1  <- 0.29 #Disutility 1st year with penile cancer
 du_PC2  <- 0.26 #Disutility 2nd year with penile cancer
 du_PC3  <- 0.26 #Disutility 3rd year with penile cancer
 
-# Disutility after recovering from cancer
-du_HC    <- 0  #Disutility for the healthy with history of cancer state
+# Residual cancer Disutility 
+du_HC_cc    <- 0.08    # Residual Disutility for cervical/penile/vulvar and anal cancers
+du_HC_oc    <- 0.10    # Residual Disutility for orpharyngeal cancer
+du_HC_vac   <- 0.06    # Residual disutility for vaginal cancer
+
 u_Dead   <- 0    #utility for dead state
 
 
@@ -457,8 +443,6 @@ parameters_NL_m <- list(initial_age = n_age_init,
                       numb_state_tunnels = n_states_tunnels,
                       names_states_tunnels = v_names_states_tunnels,
                       list_tunnelstates = tunnel_states_list,
-                      names_cycles_trace = v_names_cycles_trace,
-                      names_cycles_trans = v_names_cycles_trans,
                       names_strat = v_names_str,
                       prob_healthy_dead_f = v_p_HD_f,
                       prob_healthy_dead_m = v_p_HD_m,
@@ -494,7 +478,6 @@ parameters_NL_m <- list(initial_age = n_age_init,
                       cost_total_vaccine = p_vaccine,
                       cost_RIVER_train = c_RIVER_train,
                       cost_RIVER_comen = c_RIVER_comen,
-                      numb_RIVER_mon = n_RIVER_mon,
                       reach_RIVER =r_RIVER,
                       cost_RIVER_hp = c_RIVER_hp,
                       cost_RIVER_mat = c_RIVER_mat,
@@ -534,7 +517,9 @@ parameters_NL_m <- list(initial_age = n_age_init,
                       disutility_pen_1 = du_PC1,
                       disutility_pen_2 = du_PC2,
                       disutility_pen_3 = du_PC3,
-                      disutility_history = du_HC,
+                      disutility_history_cc = du_HC_cc,
+                      disutility_history_oc = du_HC_oc,
+                      disutility_history_vac = du_HC_vac,
                       utility_female_healthy = v_u_FH,
                       utility_male_healthy = v_u_MH,
                       utility_dead = u_Dead
@@ -558,13 +543,17 @@ df_params_owsa_m <- data.frame(pars = parameters_OWSA,       # Moroccan Communit
                                  c(
                                    0.164, 1.09, 0.95, 18556.8, 96, 800, 16000, 0.56, 160, 320,
                                    8896, 5560, 6672, 8896, 8896, 4448, 21795.2, 20905.6, 21684, 21795.2, 21684,
-                                   18459.2, 18459.2, 21684, 160,0.696, 0.64, 0.16, 0.248, 0.472, 0.128, 0.2), # min parameter values
+                                   18459.2, 18459.2, 21684, 160,0.696, 0.64, 0.16, 0.248, 0.472, 0.128, 0.2,
+                                   0.2320, 0.2080, 0.2080, 0.1920, 0.1600, 0.1600, 0.2240, 0.2000, 0.2000, 
+                                   0.2000, 0.1680, 0.1680, 0.2720, 0.2640, 0.2640, 0.2320, 0.2080, 0.2080, 0.0640, 0.08, 0.048), # min parameter values
                                
                                max  = 
                                  c(
                                    0.246, 2.88, 0.99, 27835.2, 144, 1200, 24000, 0.84, 240, 480,
                                    13344, 8340, 10008, 13344, 13344, 6672, 32692.8, 31358.4, 32526, 32692.8, 32526,
-                                   27688.8, 27688.8, 32526, 240, 1.00, 0.96, 0.24, 0.372, 0.708, 0.192, 0.3)  # max parameter values
+                                   27688.8, 27688.8, 32526, 240, 1.00, 0.96, 0.24, 0.372, 0.708, 0.192, 0.3,
+                                   0.3480, 0.3120, 0.3120, 0.2880, 0.2400, 0.2400, 0.3360, 0.3000, 0.3000, 0.3000,
+                                   0.2520, 0.2520, 0.4080, 0.3960, 0.3960, 0.3480, 0.3120, 0.3120, 0.0960, 0.12, 0.072)  # max parameter values
 )
 
 
@@ -573,20 +562,24 @@ df_params_owsa_t <- data.frame(pars = parameters_OWSA,       # Turkish Community
                                  c(
                                    0.132, 0.77, 0.95, 18556.8, 96, 800, 16000, 0.56, 160, 320,
                                    8896, 5560, 6672, 8896, 8896, 4448, 21795.2, 20905.6, 21684, 21795.2, 21684,
-                                   18459.2, 18459.2, 21684, 160, 0.696, 0.64, 0.16, 0.248, 0.472, 0.128, 0.2), # min parameter values
+                                   18459.2, 18459.2, 21684, 160, 0.696, 0.64, 0.16, 0.248, 0.472, 0.128, 0.2,
+                                   0.2320, 0.2080, 0.2080, 0.1920, 0.1600, 0.1600, 0.2240, 0.2000, 0.2000, 0.2000, 
+                                   0.1680, 0.1680, 0.2720, 0.2640, 0.2640, 0.2320, 0.2080, 0.2080, 0.0640, 0.08, 0.048), # min parameter values
                                
                                max  = 
                                  c(
                                    0.198, 2.30, 0.99, 27835.2, 144, 1200, 24000, 0.84, 240, 480,
                                    13344, 8340, 10008, 13344, 13344, 6672, 32692.8, 31358.4, 32526, 32692.8, 32526,
-                                   27688.8, 27688.8, 32526, 240, 1.00, 0.96, 0.24, 0.372, 0.708, 0.192, 0.3)  # max parameter values
+                                   27688.8, 27688.8, 32526, 240, 1.00, 0.96, 0.24, 0.372, 0.708, 0.192, 0.3,
+                                   0.3480, 0.3120, 0.3120, 0.2880, 0.2400, 0.2400, 0.3360, 0.3000, 0.3000, 0.3000,
+                                   0.2520, 0.2520, 0.4080, 0.3960, 0.3960, 0.3480, 0.3120, 0.3120, 0.0960, 0.12, 0.072)  # max parameter values
 )
 
 owsa_NL_m  <- run_owsa_det(params_range  = df_params_owsa_m, # data.frame with parameters for OWSA - Moroccan Community
                            params_basecase = parameters_NL_m,  # list with all parameters
                            nsamp           = 100,              # number of parameter values
                            FUN             = Model_Function,   # function to compute outputs
-                           outcomes        = c("ICER"),        # output to do the OWSA on
+                           outcomes        = c("INMB"),        # output to do the OWSA on
                            strategies      = v_names_str)      # names of the strategies
 
 
@@ -594,5 +587,5 @@ owsa_NL_t  <- run_owsa_det(params_range  = df_params_owsa_t,   # data.frame with
                            params_basecase = parameters_NL_t,  # list with all parameters
                            nsamp           = 100,              # number of parameter values
                            FUN             = Model_Function,   # function to compute outputs
-                           outcomes        = c("ICER"),        # output to do the OWSA on
+                           outcomes        = c("INMB"),        # output to do the OWSA on
                            strategies      = v_names_str)      # names of the strategies

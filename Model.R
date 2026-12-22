@@ -69,6 +69,10 @@ Model_Function     <- function(parameters, verbose = TRUE) {
     prob_healthy_vulv_baseline   <- vac_vul_baseline    * prob_healthy_vulv
     prob_healthy_vulv_RIVER      <- vac_vul_RIVER       * prob_healthy_vulv
     
+    
+    ## History of cancer states
+    v_hc_states <- c("HC_CC", "HC_VaC", "HC_VC", "HC_AC", "HC_OC", "HC_PC")
+    
     ## =========================================================
     ## FEMALE MODEL
     ## =========================================================
@@ -81,7 +85,8 @@ Model_Function     <- function(parameters, verbose = TRUE) {
       rep(0, numb_tunnels),
       rep(0, numb_tunnels),
       rep(0, numb_tunnels),
-      0, 0
+      rep(0, length(v_hc_states)), # HC_CC, HC_VaC, HC_VC, HC_AC, HC_OC, HC_PC
+      0
     )
     
     m_M_tunnels_baseline_f <- matrix(
@@ -117,7 +122,7 @@ Model_Function     <- function(parameters, verbose = TRUE) {
       a_P_tunnels_baseline_f[cancer_tunnel_cerv[i], cancer_tunnel_cerv[i + 1], ] <- 1 - prob_cerv_dead[i]
       a_P_tunnels_baseline_f[cancer_tunnel_cerv[i], "D", ] <- prob_cerv_dead[i]
     }
-    a_P_tunnels_baseline_f[cancer_tunnel_cerv[numb_tunnels], "HC", ] <- 1 - prob_cerv_dead[numb_tunnels]
+    a_P_tunnels_baseline_f[cancer_tunnel_cerv[numb_tunnels], "HC_CC", ] <- 1 - prob_cerv_dead[numb_tunnels]
     a_P_tunnels_baseline_f[cancer_tunnel_cerv[numb_tunnels], "D",  ] <- prob_cerv_dead[numb_tunnels]
     
     ## vulval cancer
@@ -125,7 +130,7 @@ Model_Function     <- function(parameters, verbose = TRUE) {
       a_P_tunnels_baseline_f[cancer_tunnel_vulv[i], cancer_tunnel_vulv[i + 1], ] <- 1 - prob_vulv_dead[i]
       a_P_tunnels_baseline_f[cancer_tunnel_vulv[i], "D", ] <- prob_vulv_dead[i]
     }
-    a_P_tunnels_baseline_f[cancer_tunnel_vulv[numb_tunnels], "HC", ] <- 1 - prob_vulv_dead[numb_tunnels]
+    a_P_tunnels_baseline_f[cancer_tunnel_vulv[numb_tunnels], "HC_VC", ] <- 1 - prob_vulv_dead[numb_tunnels]
     a_P_tunnels_baseline_f[cancer_tunnel_vulv[numb_tunnels], "D",  ] <- prob_vulv_dead[numb_tunnels]
     
     ## vaginal cancer
@@ -133,7 +138,7 @@ Model_Function     <- function(parameters, verbose = TRUE) {
       a_P_tunnels_baseline_f[cancer_tunnel_vag[i], cancer_tunnel_vag[i + 1], ] <- 1 - prob_vac_dead[i]
       a_P_tunnels_baseline_f[cancer_tunnel_vag[i], "D", ] <- prob_vac_dead[i]
     }
-    a_P_tunnels_baseline_f[cancer_tunnel_vag[numb_tunnels], "HC", ] <- 1 - prob_vac_dead[numb_tunnels]
+    a_P_tunnels_baseline_f[cancer_tunnel_vag[numb_tunnels], "HC_VaC", ] <- 1 - prob_vac_dead[numb_tunnels]
     a_P_tunnels_baseline_f[cancer_tunnel_vag[numb_tunnels], "D",  ] <- prob_vac_dead[numb_tunnels]
     
     ## anal cancer
@@ -141,7 +146,7 @@ Model_Function     <- function(parameters, verbose = TRUE) {
       a_P_tunnels_baseline_f[cancer_tunnel_anal[i], cancer_tunnel_anal[i + 1], ] <- 1 - prob_anal_dead_f[i]
       a_P_tunnels_baseline_f[cancer_tunnel_anal[i], "D", ] <- prob_anal_dead_f[i]
     }
-    a_P_tunnels_baseline_f[cancer_tunnel_anal[numb_tunnels], "HC", ] <- 1 - prob_anal_dead_f[numb_tunnels]
+    a_P_tunnels_baseline_f[cancer_tunnel_anal[numb_tunnels], "HC_AC", ] <- 1 - prob_anal_dead_f[numb_tunnels]
     a_P_tunnels_baseline_f[cancer_tunnel_anal[numb_tunnels], "D",  ] <- prob_anal_dead_f[numb_tunnels]
     
     ## oropharyngeal cancer
@@ -149,7 +154,7 @@ Model_Function     <- function(parameters, verbose = TRUE) {
       a_P_tunnels_baseline_f[cancer_tunnel_orop[i], cancer_tunnel_orop[i + 1], ] <- 1 - prob_orop_dead_f[i]
       a_P_tunnels_baseline_f[cancer_tunnel_orop[i], "D", ] <- prob_orop_dead_f[i]
     }
-    a_P_tunnels_baseline_f[cancer_tunnel_orop[numb_tunnels], "HC", ] <- 1 - prob_orop_dead_f[numb_tunnels]
+    a_P_tunnels_baseline_f[cancer_tunnel_orop[numb_tunnels], "HC_OC", ] <- 1 - prob_orop_dead_f[numb_tunnels]
     a_P_tunnels_baseline_f[cancer_tunnel_orop[numb_tunnels], "D",  ] <- prob_orop_dead_f[numb_tunnels]
     
     ## penile cancer redundant in females
@@ -158,8 +163,12 @@ Model_Function     <- function(parameters, verbose = TRUE) {
     }
     
     ## HC and D
-    a_P_tunnels_baseline_f["HC", "HC", ] <- 1 - prob_healthy_dead_f
-    a_P_tunnels_baseline_f["HC", "D",  ] <- prob_healthy_dead_f
+    
+    for (hc_state in v_hc_states) {
+      a_P_tunnels_baseline_f[hc_state, hc_state, ] <- 1 - prob_healthy_dead_f
+      a_P_tunnels_baseline_f[hc_state, "D", ]      <- prob_healthy_dead_f
+    }
+    
     a_P_tunnels_baseline_f["D",  "D",  ] <- 1
     
     ## RIVER female
@@ -202,7 +211,8 @@ Model_Function     <- function(parameters, verbose = TRUE) {
       rep(0, numb_tunnels),
       rep(0, numb_tunnels),
       rep(0, numb_tunnels),
-      0, 0
+      rep(0, length(v_hc_states)), # HC_CC, HC_VaC, HC_VC, HC_AC, HC_OC, HC_PC
+      0
     )
     
     m_M_tunnels_baseline_m <- matrix(
@@ -243,7 +253,7 @@ Model_Function     <- function(parameters, verbose = TRUE) {
       a_P_tunnels_baseline_m[cancer_tunnel_anal[i], cancer_tunnel_anal[i + 1], ] <- 1 - prob_anal_dead_m[i]
       a_P_tunnels_baseline_m[cancer_tunnel_anal[i], "D", ] <- prob_anal_dead_m[i]
     }
-    a_P_tunnels_baseline_m[cancer_tunnel_anal[numb_tunnels], "HC", ] <- 1 - prob_anal_dead_m[numb_tunnels]
+    a_P_tunnels_baseline_m[cancer_tunnel_anal[numb_tunnels], "HC_AC", ] <- 1 - prob_anal_dead_m[numb_tunnels]
     a_P_tunnels_baseline_m[cancer_tunnel_anal[numb_tunnels], "D",  ] <- prob_anal_dead_m[numb_tunnels]
     
     ## oropharyngeal cancer
@@ -251,7 +261,7 @@ Model_Function     <- function(parameters, verbose = TRUE) {
       a_P_tunnels_baseline_m[cancer_tunnel_orop[i], cancer_tunnel_orop[i + 1], ] <- 1 - prob_orop_dead_m[i]
       a_P_tunnels_baseline_m[cancer_tunnel_orop[i], "D", ] <- prob_orop_dead_m[i]
     }
-    a_P_tunnels_baseline_m[cancer_tunnel_orop[numb_tunnels], "HC", ] <- 1 - prob_orop_dead_m[numb_tunnels]
+    a_P_tunnels_baseline_m[cancer_tunnel_orop[numb_tunnels], "HC_OC", ] <- 1 - prob_orop_dead_m[numb_tunnels]
     a_P_tunnels_baseline_m[cancer_tunnel_orop[numb_tunnels], "D",  ] <- prob_orop_dead_m[numb_tunnels]
     
     ## penile cancer
@@ -259,12 +269,15 @@ Model_Function     <- function(parameters, verbose = TRUE) {
       a_P_tunnels_baseline_m[cancer_tunnel_pen[i], cancer_tunnel_pen[i + 1], ] <- 1 - prob_pen_dead[i]
       a_P_tunnels_baseline_m[cancer_tunnel_pen[i], "D", ] <- prob_pen_dead[i]
     }
-    a_P_tunnels_baseline_m[cancer_tunnel_pen[numb_tunnels], "HC", ] <- 1 - prob_pen_dead[numb_tunnels]
+    a_P_tunnels_baseline_m[cancer_tunnel_pen[numb_tunnels], "HC_PC", ] <- 1 - prob_pen_dead[numb_tunnels]
     a_P_tunnels_baseline_m[cancer_tunnel_pen[numb_tunnels], "D",  ] <- prob_pen_dead[numb_tunnels]
     
     ## HC and D
-    a_P_tunnels_baseline_m["HC", "HC", ] <- 1 - prob_healthy_dead_m
-    a_P_tunnels_baseline_m["HC", "D",  ] <- prob_healthy_dead_m
+    for (hc_state in v_hc_states) {
+      a_P_tunnels_baseline_m[hc_state, hc_state, ] <- 1 - prob_healthy_dead_m
+      a_P_tunnels_baseline_m[hc_state, "D", ]      <- prob_healthy_dead_m
+    }
+    
     a_P_tunnels_baseline_m["D",  "D",  ] <- 1
     
     ## RIVER male
@@ -375,30 +388,39 @@ Model_Function     <- function(parameters, verbose = TRUE) {
         prob_pen_dead[i] * (cost_pen_dead + cost_prod_loss_m)
     }
     
-    ## healthy / HC / dead costs
+    # Cost Matrix for history of cancer states
+    m_c_HC <- matrix(
+      cost_history_cancer,
+      nrow = numb_cycles + 1,
+      ncol = length(v_hc_states),
+      dimnames = list(names_trace, v_hc_states)
+    )
+    
+    ## healthy / dead costs
     c_Healthy_baseline <- cost_total_vaccine * coverage_baseline
-    c_Healthy_RIVER    <- cost_total_vaccine * coverage_RIVER
+    c_Healthy_RIVER    <- cost_total_vaccine * coverage_RIVER_total
     
     v_c_Healthy_baseline <- rep(0, numb_cycles + 1)
     v_c_Healthy_RIVER    <- rep(0, numb_cycles + 1)
-    v_c_Healthy_baseline[1] <- c_Healthy_baseline
-    v_c_Healthy_RIVER[1]    <- c_Healthy_RIVER
+    # One-off vaccination cost at model start. It is added to the totals below,
+    # outside the within-cycle correction: the Simpson weight at cycle 0 is 1/3,
+    # so putting it in the cycle-0 row of H counted only a third of it.
+    v_c_vaccine <- c(c_Healthy_baseline, c_Healthy_RIVER)
     
-    v_c_HC <- rep(cost_history_cancer, numb_cycles + 1)
     v_c_D  <- rep(cost_dead, numb_cycles + 1)
     
     ## female cost matrices
     m_c_baseline_f <- cbind(
       H  = v_c_Healthy_baseline,
       m_c_CC, m_c_VaC, m_c_VC, m_c_AC_f, m_c_OC_f, m_c_PC,
-      HC = v_c_HC,
+      m_c_HC,
       D  = v_c_D
     )
     
     m_c_RIVER_f <- cbind(
       H  = v_c_Healthy_RIVER,
       m_c_CC, m_c_VaC, m_c_VC, m_c_AC_f, m_c_OC_f, m_c_PC,
-      HC = v_c_HC,
+      m_c_HC,
       D  = v_c_D
     )
     
@@ -409,14 +431,14 @@ Model_Function     <- function(parameters, verbose = TRUE) {
     m_c_baseline_m <- cbind(
       H  = v_c_Healthy_baseline,
       m_c_CC, m_c_VaC, m_c_VC, m_c_AC_m, m_c_OC_m, m_c_PC,
-      HC = v_c_HC,
+      m_c_HC,
       D  = v_c_D
     )
     
     m_c_RIVER_m <- cbind(
       H  = v_c_Healthy_RIVER,
       m_c_CC, m_c_VaC, m_c_VC, m_c_AC_m, m_c_OC_m, m_c_PC,
-      HC = v_c_HC,
+      m_c_HC,
       D  = v_c_D
     )
     
@@ -453,7 +475,13 @@ Model_Function     <- function(parameters, verbose = TRUE) {
     
     ## Female utilities
     m_u_f[, "H"]  <- utility_female_healthy_trace
-    m_u_f[, "HC"] <- utility_female_healthy_trace - disutility_history
+    ## Female history-of-cancer utilities
+    m_u_f[, "HC_CC"]  <- utility_female_healthy_trace - disutility_history_cc
+    m_u_f[, "HC_VaC"] <- utility_female_healthy_trace - disutility_history_vac
+    m_u_f[, "HC_VC"]  <- utility_female_healthy_trace - disutility_history_cc
+    m_u_f[, "HC_AC"]  <- utility_female_healthy_trace - disutility_history_cc
+    m_u_f[, "HC_OC"]  <- utility_female_healthy_trace - disutility_history_oc
+    m_u_f[, "HC_PC"]  <- utility_female_healthy_trace - disutility_history_cc
     m_u_f[, "D"]  <- utility_dead
     
     for (j in 1:numb_tunnels) {
@@ -476,11 +504,11 @@ Model_Function     <- function(parameters, verbose = TRUE) {
         m_u_f[, cancer_tunnel_anal[j]] <- utility_female_healthy_trace - disutility_anal_3
         m_u_f[, cancer_tunnel_orop[j]] <- utility_female_healthy_trace - disutility_orop_3
       } else {
-        m_u_f[, cancer_tunnel_cerv[j]] <- utility_female_healthy_trace - disutility_history
-        m_u_f[, cancer_tunnel_vulv[j]] <- utility_female_healthy_trace - disutility_history
-        m_u_f[, cancer_tunnel_vag[j]]  <- utility_female_healthy_trace - disutility_history
-        m_u_f[, cancer_tunnel_anal[j]] <- utility_female_healthy_trace - disutility_history
-        m_u_f[, cancer_tunnel_orop[j]] <- utility_female_healthy_trace - disutility_history
+        m_u_f[, cancer_tunnel_cerv[j]] <- utility_female_healthy_trace - disutility_history_cc
+        m_u_f[, cancer_tunnel_vulv[j]] <- utility_female_healthy_trace - disutility_history_cc
+        m_u_f[, cancer_tunnel_vag[j]]  <- utility_female_healthy_trace - disutility_history_vac
+        m_u_f[, cancer_tunnel_anal[j]] <- utility_female_healthy_trace - disutility_history_cc
+        m_u_f[, cancer_tunnel_orop[j]] <- utility_female_healthy_trace - disutility_history_oc
       }
     }
     
@@ -493,13 +521,18 @@ Model_Function     <- function(parameters, verbose = TRUE) {
       } else if (j == 3) {
         m_u_f[, cancer_tunnel_pen[j]] <- utility_female_healthy_trace - disutility_pen_3
       } else {
-        m_u_f[, cancer_tunnel_pen[j]] <- utility_female_healthy_trace - disutility_history
+        m_u_f[, cancer_tunnel_pen[j]] <- utility_female_healthy_trace - disutility_history_cc
       }
     }
     
     ## Male utilities
     m_u_m[, "H"]  <- utility_male_healthy_trace
-    m_u_m[, "HC"] <- utility_male_healthy_trace - disutility_history
+    m_u_m[, "HC_CC"]  <- utility_male_healthy_trace - disutility_history_cc     
+    m_u_m[, "HC_VaC"] <- utility_male_healthy_trace - disutility_history_vac   
+    m_u_m[, "HC_VC"]  <- utility_male_healthy_trace - disutility_history_cc     
+    m_u_m[, "HC_AC"]  <- utility_male_healthy_trace - disutility_history_cc
+    m_u_m[, "HC_OC"]  <- utility_male_healthy_trace - disutility_history_oc
+    m_u_m[, "HC_PC"]  <- utility_male_healthy_trace - disutility_history_cc
     m_u_m[, "D"]  <- utility_dead
     
     for (j in 1:numb_tunnels) {
@@ -526,12 +559,12 @@ Model_Function     <- function(parameters, verbose = TRUE) {
         m_u_m[, cancer_tunnel_orop[j]] <- utility_male_healthy_trace - disutility_orop_3
         m_u_m[, cancer_tunnel_pen[j]]  <- utility_male_healthy_trace - disutility_pen_3
       } else {
-        m_u_m[, cancer_tunnel_cerv[j]] <- utility_male_healthy_trace - disutility_history
-        m_u_m[, cancer_tunnel_vulv[j]] <- utility_male_healthy_trace - disutility_history
-        m_u_m[, cancer_tunnel_vag[j]]  <- utility_male_healthy_trace - disutility_history
-        m_u_m[, cancer_tunnel_anal[j]] <- utility_male_healthy_trace - disutility_history
-        m_u_m[, cancer_tunnel_orop[j]] <- utility_male_healthy_trace - disutility_history
-        m_u_m[, cancer_tunnel_pen[j]]  <- utility_male_healthy_trace - disutility_history
+        m_u_m[, cancer_tunnel_cerv[j]] <- utility_male_healthy_trace - disutility_history_cc
+        m_u_m[, cancer_tunnel_vulv[j]] <- utility_male_healthy_trace - disutility_history_cc
+        m_u_m[, cancer_tunnel_vag[j]]  <- utility_male_healthy_trace - disutility_history_vac
+        m_u_m[, cancer_tunnel_anal[j]] <- utility_male_healthy_trace - disutility_history_cc
+        m_u_m[, cancer_tunnel_orop[j]] <- utility_male_healthy_trace - disutility_history_oc
+        m_u_m[, cancer_tunnel_pen[j]]  <- utility_male_healthy_trace - disutility_history_cc
       }
     }
     
@@ -539,6 +572,20 @@ Model_Function     <- function(parameters, verbose = TRUE) {
     m_u_f <- m_u_f * cycle_length
     m_u_m <- m_u_m * cycle_length
     
+    
+    
+    stopifnot(identical(colnames(m_M_tunnels_baseline_f), colnames(m_c_baseline_f)))
+    stopifnot(identical(colnames(m_M_tunnels_RIVER_f),    colnames(m_c_RIVER_f)))
+    stopifnot(identical(colnames(m_M_tunnels_baseline_m), colnames(m_c_baseline_m)))
+    stopifnot(identical(colnames(m_M_tunnels_RIVER_m),    colnames(m_c_RIVER_m)))
+    
+    stopifnot(identical(colnames(m_c_baseline_f), names_states_tunnels))
+    stopifnot(identical(colnames(m_c_RIVER_f),    names_states_tunnels))
+    stopifnot(identical(colnames(m_c_baseline_m), names_states_tunnels))
+    stopifnot(identical(colnames(m_c_RIVER_m),    names_states_tunnels))
+    
+    stopifnot(identical(colnames(m_u_f), names_states_tunnels))
+    stopifnot(identical(colnames(m_u_m), names_states_tunnels))
     
     ## =========================================================
     ## DISCOUNTING / WCC
@@ -559,7 +606,8 @@ Model_Function     <- function(parameters, verbose = TRUE) {
       m_c_f <- l_c_f[[i]]
       v_cost_str_f <- rowSums(l_m_M_tunnels_f[[i]] * m_c_f)
       v_qaly_str_f <- rowSums(l_m_M_tunnels_f[[i]] * m_u_f)
-      v_tot_cost_f[i] <- t(v_cost_str_f) %*% (v_dwc * v_wcc)
+      v_tot_cost_f[i] <- t(v_cost_str_f) %*% (v_dwc * v_wcc) +
+        l_m_M_tunnels_f[[i]][1, "H"] * v_c_vaccine[i]
       v_tot_qaly_f[i] <- t(v_qaly_str_f) %*% (v_dwe * v_wcc)
     }
     
@@ -570,7 +618,8 @@ Model_Function     <- function(parameters, verbose = TRUE) {
       m_c_m <- l_c_m[[i]]
       v_cost_str_m <- rowSums(l_m_M_tunnels_m[[i]] * m_c_m)
       v_qaly_str_m <- rowSums(l_m_M_tunnels_m[[i]] * m_u_m)
-      v_tot_cost_m[i] <- t(v_cost_str_m) %*% (v_dwc * v_wcc)
+      v_tot_cost_m[i] <- t(v_cost_str_m) %*% (v_dwc * v_wcc) +
+        l_m_M_tunnels_m[[i]][1, "H"] * v_c_vaccine[i]
       v_tot_qaly_m[i] <- t(v_qaly_str_m) %*% (v_dwe * v_wcc)
     }
     
@@ -596,14 +645,7 @@ Model_Function     <- function(parameters, verbose = TRUE) {
     df_ce$Inc_Eff  <- df_ce$Effect - df_ce$Effect[1]
     df_ce$ICER     <- ifelse(df_ce$Inc_Cost / df_ce$Inc_Eff <= 0, NA, df_ce$Inc_Cost / df_ce$Inc_Eff)
     df_ce$INMB     <- df_ce$NMB - df_ce$NMB[1]
-    df_ce$INMB     <- ifelse(df_ce$INMB == 0, NA, df_ce$INMB)
     
     return(df_ce)
   })
 }
-
-
-
-try   <- Model_Function(parameters = parameters_NL_t)
-try
-

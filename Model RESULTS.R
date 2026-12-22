@@ -3,6 +3,7 @@
 ICER_NL_m <- Model_Function(parameters = parameters_NL_m)
 ICER_NL_m
 
+basecase_inmb_m <- ICER_NL_m$INMB[2]
 # Health care perspective
 ICER_NL_m_hp <- Model_Function(parameters = parameters_NL_m_hp)
 ICER_NL_m_hp
@@ -12,6 +13,7 @@ ICER_NL_m_hp
 ICER_NL_t <- Model_Function(parameters = parameters_NL_t)
 ICER_NL_t
 
+basecase_inmb_t <- ICER_NL_t$INMB[2]
 # Health care perspective
 ICER_NL_t_hp <- Model_Function(parameters = parameters_NL_t_hp)
 ICER_NL_t_hp
@@ -41,6 +43,7 @@ deaths_t
 ICER_PL <- Model_Function(parameters = parameters_PL)
 ICER_PL
 
+basecase_inmb_p <- ICER_PL$INMB[2]
 # Health care perspective
 ICER_PL_hp <- Model_Function(parameters = parameters_PL_hp)
 ICER_PL_hp
@@ -60,6 +63,8 @@ deaths_P
 ICER_SL <- Model_Function(parameters = parameters_SL)
 ICER_SL
 
+basecase_inmb_s <- ICER_SL$INMB[2]
+
 # Health care perspective
 ICER_SL_hp <- Model_Function(parameters = parameters_SL_hp)
 ICER_SL_hp
@@ -78,6 +83,7 @@ deaths_S
 ICER_GR <- Model_Function(parameters = parameters_GR)
 ICER_GR
 
+basecase_inmb_g <- ICER_GR$INMB[2]
 # Health care perspective
 ICER_GR_hp <- Model_Function(parameters = parameters_GR_hp)
 ICER_GR_hp

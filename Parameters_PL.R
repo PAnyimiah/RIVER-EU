@@ -26,8 +26,8 @@ pop_f_p       <- 0.5 * N_total_p  #Female population
 pop_m_p       <- 0.5 * N_total_p  #Male population
 
 #Vaccine data
-vac_cov_baseline_p <- 0.185      #baseline vaccine coverage 
-RIVER_effect_p     <- 1.14       #effect of RIVER-EU intervention 
+vac_cov_baseline_p <- 0.1        #baseline vaccine coverage (Assumption, as SK and GR) 
+RIVER_effect_p     <- 94/82      # = 1.146; effect of RIVER-EU intervention (94/145 vs 82/145, mothers; RIVER-EU D4.2) 
 vac_eff_cc       <- 0.98         #vaccine efficacy REF: Qendri et al 0.98 (95% CI 0.95 - 0.99)
 
 #Vaccine preventable proportion   (Ref: https://www.rivm.nl/sites/default/files/2020-01/Projected%20direct%20benefit%20of%20vaccination%20against%20HPV.pdf)
@@ -246,7 +246,6 @@ p_vaccine_p    <- 159     # Total vaccination cost of 2-dose schedule (Jakubczyk
 # Cost of Intervention
 c_RIVER_train_p<- 1000    # fixed training & capacity building costs
 c_RIVER_comen_p<- 1620   # cost of community of engagement
-n_RIVER_mon  <- 6       # number of months of RIVER intervention implementation
 r_RIVER      <- 0.7     # reach of intervention (Assumption)
 c_RIVER_hp_p   <- 200     # session costs for health promotors (1 general practioner)
 c_RIVER_mat_p  <- 200     # cost of materials per session
@@ -275,8 +274,6 @@ c_PC_d_p       <- 15725.38    # Cost of palliative care for penile cancer
 c_follow_up  <- 116
 
 
-c_Dead                <- 0   #Cost of dead (apply costs of per cancer death on transitions??)
-c_HC                  <- 0   #Cost of healthy with history of cancer
 
 
 
@@ -331,8 +328,11 @@ du_PC1  <- 0.29 #Disutility 1st year with penile cancer
 du_PC2  <- 0.26 #Disutility 2nd year with penile cancer
 du_PC3  <- 0.26 #Disutility 3rd year with penile cancer
 
-# Disutility after recovering from cancer
-du_HC    <- 0  #Disutility for the healthy with history of cancer state
+# Residual cancer Disutility 
+du_HC_cc    <- 0.08    # Residual Disutility for cervical/penile/vulvar and anal cancers
+du_HC_oc    <- 0.10    # Residual Disutility for orpharyngeal cancer
+du_HC_vac   <- 0.06    # Residual disutility for vaginal cancer
+
 u_Dead   <- 0    #utility for dead state
 
 
@@ -362,7 +362,6 @@ parameters_PL <- list(initial_age = n_age_init_p,
                         numb_state_tunnels = n_states_tunnels,
                         names_states_tunnels = v_names_states_tunnels,
                         list_tunnelstates = tunnel_states_list,
-                        names_cycles = v_names_cycles_p,
                         names_strat = v_names_str,
                         prob_healthy_dead_f = v_p_HD_f_p,
                         prob_healthy_dead_m = v_p_HD_m_p,
@@ -398,7 +397,6 @@ parameters_PL <- list(initial_age = n_age_init_p,
                         cost_total_vaccine = p_vaccine_p,
                         cost_RIVER_train = c_RIVER_train_p,
                         cost_RIVER_comen = c_RIVER_comen_p,
-                        numb_RIVER_mon = n_RIVER_mon,
                         reach_RIVER =r_RIVER,
                         cost_RIVER_hp = c_RIVER_hp_p,
                         cost_RIVER_mat = c_RIVER_mat_p,
@@ -438,7 +436,9 @@ parameters_PL <- list(initial_age = n_age_init_p,
                         disutility_pen_1 = du_PC1,
                         disutility_pen_2 = du_PC2,
                         disutility_pen_3 = du_PC3,
-                        disutility_history = du_HC,
+                        disutility_history_cc = du_HC_cc,
+                        disutility_history_oc = du_HC_oc,
+                        disutility_history_vac = du_HC_vac,
                         utility_female_healthy = v_u_FH_p,
                         utility_male_healthy = v_u_MH_p,
                         utility_dead = u_Dead
@@ -454,20 +454,24 @@ parameters_PL_hp_sen  <- modifyList(parameters_PL_hp, list(intervention_effect =
 df_params_owsa_p <- data.frame(pars = parameters_OWSA,       
                                min  =
                                  c(
-                                   0.15, 0.95, 0.95, 2369.6, 127.2, 800, 1296, 0.56, 160, 160,
+                                   0.08, 0.95, 0.95, 2369.6, 127.2, 800, 1296, 0.56, 160, 160,
                                    5161.15, 3225.72, 3870.86, 5161.15, 5161.15, 2580.58, 12644.8, 12128.7, 12580.3, 12644.8, 12580.3,
-                                   10709.4, 10709.4, 12580.3, 92.8, 0.696, 0.64, 0.16, 0.248, 0.472, 0.128, 0.2), # min parameter values
+                                   10709.4, 10709.4, 12580.3, 92.8, 0.696, 0.64, 0.16, 0.248, 0.472, 0.128, 0.2,
+                                   0.2320, 0.2080, 0.2080, 0.1920, 0.1600, 0.1600, 0.2240, 0.2000, 0.2000, 0.2000,
+                                   0.1680, 0.1680, 0.2720, 0.2640, 0.2640, 0.2320, 0.2080, 0.2080, 0.0640, 0.08, 0.048), # min parameter values
                                
                                max  = 
                                  c(
-                                   0.22, 1.38, 0.99, 3554.4, 190.8, 1200, 1944, 0.84, 240, 240,
+                                   0.12, 1.38, 0.99, 3554.4, 190.8, 1200, 1944, 0.84, 240, 240,
                                    7741.73,4838.58, 5806.3, 7741.73, 7741.73, 3870.86, 18967.2, 18193.1, 18870.5, 18967.2, 18870.5,
-                                   16064.1, 16064.1, 18870.5, 139.2, 1.00, 0.96, 0.24, 0.372, 0.708, 0.192, 0.3)  # max parameter values
+                                   16064.1, 16064.1, 18870.5, 139.2, 1.00, 0.96, 0.24, 0.372, 0.708, 0.192, 0.3,
+                                   0.3480, 0.3120, 0.3120, 0.2880, 0.2400, 0.2400, 0.3360, 0.3000, 0.3000, 0.3000,
+                                   0.2520, 0.2520, 0.4080, 0.3960, 0.3960, 0.3480, 0.3120, 0.3120, 0.0960, 0.12, 0.072)  # max parameter values
 )
 
 owsa_PL  <- run_owsa_det(params_range  = df_params_owsa_p, # data.frame with parameters for OWSA 
                            params_basecase = parameters_PL,  # list with all parameters
                            nsamp           = 100,              # number of parameter values
                            FUN             = Model_Function,   # function to compute outputs
-                           outcomes        = c("ICER"),        # output to do the OWSA on
+                           outcomes        = c("INMB"),        # output to do the OWSA on
                            strategies      = v_names_str)      # names of the strategies

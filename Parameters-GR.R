@@ -247,7 +247,6 @@ p_vaccine_g    <- 120     # Total vaccination cost of 2-dose schedule (Sollie et
 # Cost of Intervention (From RIVER-EU implementation)
 c_RIVER_train_g<- 7740    # fixed training & capacity building costs
 c_RIVER_comen_g<- 280   # cost of community of engagement
-n_RIVER_mon  <- 6       # number of months of RIVER intervention implementation
 r_RIVER      <- 0.7     # reach of intervention (Assumption, use percentage of population using public health services)
 c_RIVER_hp_g   <- 80     # session costs for health promotors (2)
 c_RIVER_mat_g  <- 60     # cost of materials per session
@@ -276,8 +275,6 @@ c_PC_d_g       <- 18702.5    # Cost of palliative care for penile cancer
 c_follow_up  <- 138
 
 
-c_Dead                <- 0   #Cost of dead (apply costs of per cancer death on transitions??)
-c_HC                  <- 0   #Cost of healthy with history of cancer
 
 
 
@@ -332,8 +329,11 @@ du_PC1  <- 0.29 #Disutility 1st year with penile cancer
 du_PC2  <- 0.26 #Disutility 2nd year with penile cancer
 du_PC3  <- 0.26 #Disutility 3rd year with penile cancer
 
-# Disutility after recovering from cancer
-du_HC    <- 0  #Disutility for the healthy with history of cancer state
+# Residual cancer Disutility 
+du_HC_cc    <- 0.08    # Residual Disutility for cervical/penile/vulvar and anal cancers
+du_HC_oc    <- 0.10    # Residual Disutility for orpharyngeal cancer
+du_HC_vac   <- 0.06    # Residual disutility for vaginal cancer
+
 u_Dead   <- 0    #utility for dead state
 
 
@@ -363,7 +363,6 @@ parameters_GR <- list(initial_age = n_age_init_g,
                       numb_state_tunnels = n_states_tunnels,
                       names_states_tunnels = v_names_states_tunnels,
                       list_tunnelstates = tunnel_states_list,
-                      names_cycles = v_names_cycles_g,
                       names_strat = v_names_str,
                       prob_healthy_dead_f = v_p_HD_f_g,
                       prob_healthy_dead_m = v_p_HD_m_g,
@@ -399,7 +398,6 @@ parameters_GR <- list(initial_age = n_age_init_g,
                       cost_total_vaccine = p_vaccine_g,
                       cost_RIVER_train = c_RIVER_train_g,
                       cost_RIVER_comen = c_RIVER_comen_g,
-                      numb_RIVER_mon = n_RIVER_mon,
                       reach_RIVER =r_RIVER,
                       cost_RIVER_hp = c_RIVER_hp_g,
                       cost_RIVER_mat = c_RIVER_mat_g,
@@ -439,7 +437,9 @@ parameters_GR <- list(initial_age = n_age_init_g,
                       disutility_pen_1 = du_PC1,
                       disutility_pen_2 = du_PC2,
                       disutility_pen_3 = du_PC3,
-                      disutility_history = du_HC,
+                      disutility_history_cc = du_HC_cc,
+                      disutility_history_oc = du_HC_oc,
+                      disutility_history_vac = du_HC_vac,
                       utility_female_healthy = v_u_FH_g,
                       utility_male_healthy = v_u_MH_g,
                       utility_dead = u_Dead
@@ -461,18 +461,22 @@ df_params_owsa_g <- data.frame(pars = parameters_OWSA,
                                  c(
                                    0.08, 1.41, 0.95, 4432, 96, 6192, 224, 0.56, 64, 48,
                                    6138.24, 3836.4, 4603.68, 6138.24, 6138.24, 3069.12, 15038.72, 14424.88, 14962, 15038.72, 14962,
-                                   12736.88, 12736.88, 14962, 110.4, 0.696, 0.64, 0.16, 0.248, 0.472, 0.128, 0.2), # min parameter values
+                                   12736.88, 12736.88, 14962, 110.4, 0.696, 0.64, 0.16, 0.248, 0.472, 0.128, 0.2,
+                                   0.2320, 0.2080, 0.2080, 0.1920, 0.1600, 0.1600, 0.2240, 0.2000, 0.2000, 0.2000,
+                                   0.1680, 0.1680, 0.2720, 0.2640, 0.2640, 0.2320, 0.2080, 0.2080, 0.0640, 0.08, 0.048), # min parameter values
                                
                                max  = 
                                  c(
                                    0.12, 2.03, 0.99, 6648, 144, 9288, 336, 0.84, 96, 72,
                                    9207.36,5754.6, 6905.52, 9207.36, 9207.36, 4603.68, 22558.08, 21637.32, 22443, 22558.08, 22443,
-                                   19105.32, 19105.32, 22443, 165.6, 1.00, 0.96, 0.24, 0.372, 0.708, 0.192, 0.3)  # max parameter values
+                                   19105.32, 19105.32, 22443, 165.6, 1.00, 0.96, 0.24, 0.372, 0.708, 0.192, 0.3,
+                                   0.3480, 0.3120, 0.3120, 0.2880, 0.2400, 0.2400, 0.3360, 0.3000, 0.3000, 0.3000,
+                                   0.2520, 0.2520, 0.4080, 0.3960, 0.3960, 0.3480, 0.3120, 0.3120, 0.0960, 0.12, 0.072)  # max parameter values
 )
 
 owsa_GR  <- run_owsa_det(params_range  = df_params_owsa_g, # data.frame with parameters for OWSA 
                          params_basecase = parameters_GR,  # list with all parameters
                          nsamp           = 100,              # number of parameter values
                          FUN             = Model_Function,   # function to compute outputs
-                         outcomes        = c("ICER"),        # output to do the OWSA on
+                         outcomes        = c("INMB"),        # output to do the OWSA on
                          strategies      = v_names_str)      # names of the strategies
